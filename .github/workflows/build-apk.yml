@@ -1,0 +1,47 @@
+
+name: Build Secure Vault APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "secure_vault_flutter_source.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract project source
+        run: unzip -o secure_vault_flutter_source.zip
+
+      - name: Generate Android project
+        run: flutter create --platforms=android --org com.shakir.securevault vault_build
+
+      - name: Copy app source
+        run: |
+          cp -R secure_vault_flutter/lib vault_build/
+          cp secure_vault_flutter/pubspec.yaml vault_build/pubspec.yaml
+
+      - name: Install dependencies
+        working-directory: vault_build
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: vault_build
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: secure-vault-release-apk
+          path: vault_build/build/app/outputs/flutter-apk/app-release.apk
+          
